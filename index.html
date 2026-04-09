@@ -7,8 +7,8 @@ import { createClient } from '@supabase/supabase-js'
 
 // ================= SUPABASE =================
 const supabase = createClient(
-  "https://bmqaoxneqhfbjxcmfwnq.supabase.co",
-  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJtcWFveG5lcWhmYmp4Y21md25xIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU3MTQ0OTMsImV4cCI6MjA5MTI5MDQ5M30.QY3HbcRHrgsH0AYNVuxGuNUB1sdt2SN5nMc5SgSSerk"
+ import.meta.env.VITE_SUPABASE_URL,
+  import.meta.env.VITE_SUPABASE_KEY
 )
 
 const banks = [
