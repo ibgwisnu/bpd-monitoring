@@ -1,0 +1,158 @@
+import React, { useState, useEffect } from "react";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
+import { createClient } from '@supabase/supabase-js'
+
+// ================= SUPABASE =================
+const supabase = createClient(
+  "https://bmqaoxneqhfbjxcmfwnq.supabase.co",
+  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJtcWFveG5lcWhmYmp4Y21md25xIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU3MTQ0OTMsImV4cCI6MjA5MTI5MDQ5M30.QY3HbcRHrgsH0AYNVuxGuNUB1sdt2SN5nMc5SgSSerk"
+)
+
+const banks = [
+"BPD BJB","BPD JATIM","BPD JATENG","BPD DKI","BPD KALTIMTARA","BPD SUMUT","BPD PAPUA","BPD SUMSELBABEL","BPD BALI","BPD NAGARI","BPD SULSELBAR","BPD RIAUKEPRI","BPD ACEH","BPD KALSEL","BPD KALBAR","BPD SULUTGO","BPD DIY","BPD NTT","BPD KALTENG","BPD NTB SYARIAH","BPD SULTRA","BPD JAMBI","BPD SULTENG","BPD LAMPUNG","BPD MALUKU","BPD BENGKULU","BPD BANTEN"];
+
+export default function App(){
+const [data,setData] = useState([]);
+const [form,setForm] = useState({});
+const [selectedBank,setSelectedBank] = useState("");
+
+// ================= LOAD DATA =================
+const loadData = async () => {
+const { data, error } = await supabase.from('bpd_data').select('*');
+if(data) setData(data);
+};
+
+useEffect(()=>{
+loadData();
+},[]);
+
+// ================= FORM =================
+const handleChange=(e)=>{
+setForm({...form,[e.target.name]:e.target.value});
+};
+
+const handleSave = async () => {
+if(!form.bank || !form.bulan) return alert("Lengkapi data");
+
+const { error } = await supabase.from('bpd_data').insert([
+{
+bank: form.bank,
+bulan: Number(form.bulan),
+aset: Number(form.aset || 0),
+kredit: Number(form.kredit || 0),
+laba: Number(form.laba || 0),
+roa: Number(form.roa || 0),
+nplg: Number(form.nplg || 0),
+bopo: Number(form.bopo || 0),
+logo: form.logo || "",
+}
+]);
+
+if(error){
+alert("Gagal simpan");
+} else {
+alert("Berhasil simpan");
+loadData();
+}
+};
+
+// ================= RANKING =================
+const ranked = [...data].sort((a,b)=>b.aset-a.aset);
+
+// ================= FILTER =================
+const filtered = selectedBank ? data.filter(d=>d.bank===selectedBank) : data;
+
+return (
+<div className="p-4 grid gap-4">
+
+<Card>
+<CardContent className="p-4 grid gap-2">
+<h2 className="text-xl font-bold">Input Data</h2>
+
+<select name="bank" onChange={handleChange} className="p-2 border">
+<option>Pilih Bank</option>
+{banks.map(b=><option key={b}>{b}</option>)}
+</select>
+
+<select name="bulan" onChange={handleChange} className="p-2 border">
+{Array.from({length:12},(_,i)=>(<option key={i+1}>{i+1}</option>))}
+</select>
+
+<Input name="aset" placeholder="ASET" onChange={handleChange}/>
+<Input name="kredit" placeholder="KREDIT" onChange={handleChange}/>
+<Input name="laba" placeholder="LABA" onChange={handleChange}/>
+
+<h3 className="font-semibold">Rasio</h3>
+<Input name="roa" placeholder="ROA" onChange={handleChange}/>
+<Input name="nplg" placeholder="NPL Gross" onChange={handleChange}/>
+<Input name="bopo" placeholder="BOPO" onChange={handleChange}/>
+
+<h3 className="font-semibold">Upload Logo</h3>
+<Input type="file" onChange={(e)=>{
+const reader = new FileReader();
+reader.onload=()=>setForm({...form,logo:reader.result});
+reader.readAsDataURL(e.target.files[0]);
+}}/>
+
+<Button onClick={handleSave}>Simpan</Button>
+</CardContent>
+</Card>
+
+<Card>
+<CardContent className="p-4">
+<h2 className="font-bold">Filter Bank</h2>
+<select onChange={(e)=>setSelectedBank(e.target.value)} className="p-2 border">
+<option value="">Semua</option>
+{banks.map(b=><option key={b}>{b}</option>)}
+</select>
+</CardContent>
+</Card>
+
+<Card>
+<CardContent className="p-4">
+<h2 className="text-xl font-bold">Trend Aset</h2>
+<ResponsiveContainer width="100%" height={300}>
+<LineChart data={filtered}>
+<XAxis dataKey="bulan"/>
+<YAxis/>
+<Tooltip/>
+<Line type="monotone" dataKey="aset" />
+</LineChart>
+</ResponsiveContainer>
+</CardContent>
+</Card>
+
+<Card>
+<CardContent className="p-4">
+<h2 className="text-xl font-bold">Ranking Aset</h2>
+<table className="w-full text-sm">
+<thead>
+<tr>
+<th>Rank</th>
+<th>Logo</th>
+<th>Bank</th>
+<th>Bulan</th>
+<th>Aset</th>
+</tr>
+</thead>
+<tbody>
+{ranked.map((d,i)=>(
+<tr key={i}>
+<td>{i+1}</td>
+<td>{d.logo && <img src={d.logo} className="w-8"/>}</td>
+<td>{d.bank}</td>
+<td>{d.bulan}</td>
+<td>{d.aset}</td>
+</tr>
+))}
+</tbody>
+</table>
+</CardContent>
+</Card>
+
+</div>
+);
+}
